@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Categories Game Grid</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 12px; background: #0f172a; color: #f1f5f9; }
+  .bar { margin-bottom: 10px; display: flex; gap: 8px; }
+  button {
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    border-radius: 6px;
+  }
+  button:active { background: #334155; }
+  .scroll-wrap {
+    width: 100%;
+    max-height: 84vh;
+    overflow: auto;
+    border: 1px solid #334155;
+    background: #1e293b;
+    -webkit-overflow-scrolling: touch;
+  }
+  table { border-collapse: collapse; width: max-content; }
+  th, td {
+    border: 1px solid #334155;
+    padding: 0;
+    width: 185px;
+    min-width: 185px;
+    max-width: 185px;
+    font-size: 15px;
+    box-sizing: border-box;
+    vertical-align: stretch;
+  }
+  /* First column: 1-2 letters */
+  th:first-child, td:first-child {
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    text-align: center;
+    padding: 10px 4px;
+  }
+  /* Last column: 3-4 digits (Total) */
+  th:last-child, td:last-child {
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    text-align: center;
+    padding: 10px 4px;
+    font-weight: 600;
+  }
+  th {
+    background: #020617;
+    color: #f8fafc;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    text-transform: capitalize;
+  }
+  th:first-child, th:last-child { text-align: center; padding: 10px 4px; }
+
+  /* Split category cell layout */
+  .split-cell {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+  }
+  .main-box {
+    flex: 1;
+    padding: 10px 8px;
+    word-break: break-word;
+  }
+  .score-box {
+    width: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    border-left: 1px solid #334155;
+    background: #162032;
+    padding: 10px 2px;
+    text-align: center;
+    color: #38bdf8;
+    font-weight: 600;
+  }
+
+  [contenteditable]:focus {
+    outline: 2px solid #38bdf8;
+    outline-offset: -2px;
+    background: #1e3a5f;
+  }
+  th:first-child:empty::before { content: "—"; color: #64748b; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button onclick="clearGrid()">Clear All</button>
+</div>
+<div class="scroll-wrap">
+  <table id="grid"></table>
+</div>
+<script>
+  const TITLES = [
+    "",
+    "country",
+    "city",
+    "river",
+    "plant",
+    "animal",
+    "body parts",
+    "item",
+    "vehicle",
+    "myth/fairytale",
+    "historical figures",
+    "movie",
+    "total"
+  ];
+  const ROWS = 26;
+  const KEY = 'categories_grid_v1';
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const table = document.getElementById('grid');
+
+  function makeEditable(el, id) {
+    el.contentEditable = true;
+    el.textContent = saved[id] || '';
+    el.oninput = () => {
+      saved[id] = el.textContent;
+      localStorage.setItem(KEY, JSON.stringify(saved));
+    };
+  }
+
+  // Title Row (Editable, pre-filled with your headers)
+  const thead = document.createElement('tr');
+  TITLES.forEach((title, c) => {
+    const id = `H_${c}`;
+    const th = document.createElement('th');
+    th.contentEditable = true;
+    th.textContent = saved[id] !== undefined ? saved[id] : title;
+    th.oninput = () => {
+      saved[id] = th.textContent;
+      localStorage.setItem(KEY, JSON.stringify(saved));
+    };
+    thead.appendChild(th);
+  });
+  table.appendChild(thead);
+
+  // 27 Data Rows
+  for (let r = 0; r < ROWS; r++) {
+    const tr = document.createElement('tr');
+    TITLES.forEach((_, c) => {
+      const td = document.createElement('td');
+      if (c === 0 || c === TITLES.length - 1) {
+        // Single narrow cell for Letter (first) and Total (last)
+        makeEditable(td, `R${r}_C${c}`);
+      } else {
+        // Split cell: main text box + narrow right score box
+        const wrap = document.createElement('div');
+        wrap.className = 'split-cell';
+
+        const main = document.createElement('div');
+        main.className = 'main-box';
+        makeEditable(main, `R${r}_C${c}_main`);
+
+        const score = document.createElement('div');
+        score.className = 'score-box';
+        makeEditable(score, `R${r}_C${c}_score`);
+
+        wrap.appendChild(main);
+        wrap.appendChild(score);
+        td.appendChild(wrap);
+      }
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  }
+
+  function clearGrid() {
+    if (confirm('Clear all entries and scores?')) {
+      localStorage.removeItem(KEY);
+      location.reload();
+    }
+  }
+</script>
+</body>
+</html>
