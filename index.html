@@ -123,18 +123,36 @@
     "movie",
     "total"
   ];
-  const ROWS = 26;
+  const ROWS = 27;
   const KEY = 'categories_grid_v1';
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const table = document.getElementById('grid');
 
   function makeEditable(el, id, onUpdate) {
     el.contentEditable = true;
+    el.setAttribute('enterkeyhint', 'next');
     el.textContent = saved[id] || '';
     el.oninput = () => {
       saved[id] = el.textContent;
       localStorage.setItem(KEY, JSON.stringify(saved));
       if (onUpdate) onUpdate();
+    };
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const row = el.closest('tr');
+        // If inside a score box, jump to next score box; otherwise jump across main word boxes only
+        const selector = el.classList.contains('score-box')
+          ? '.score-box'
+          : 'th, td:first-child, .main-box';
+        const cells = [...row.querySelectorAll(selector)];
+        const idx = cells.indexOf(el);
+        if (idx > -1 && idx < cells.length - 1) {
+          const next = cells[idx + 1];
+          next.focus();
+          next.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }
     };
   }
 
@@ -161,12 +179,8 @@
   TITLES.forEach((title, c) => {
     const id = `H_${c}`;
     const th = document.createElement('th');
-    th.contentEditable = true;
-    th.textContent = saved[id] !== undefined ? saved[id] : title;
-    th.oninput = () => {
-      saved[id] = th.textContent;
-      localStorage.setItem(KEY, JSON.stringify(saved));
-    };
+    makeEditable(th, id);
+    if (saved[id] === undefined) th.textContent = title;
     thead.appendChild(th);
   });
   table.appendChild(thead);
