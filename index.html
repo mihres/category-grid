@@ -149,6 +149,10 @@
       if (onUpdate) onUpdate();
     };
 
+    inp.onfocus = () => {
+      inp.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    };
+
     inp.onkeydown = (e) => {
       if (e.key === 'Enter' || e.keyCode === 13) {
         e.preventDefault();
@@ -159,9 +163,7 @@
         const cells = [...row.querySelectorAll(selector)];
         const idx = cells.indexOf(inp);
         if (idx > -1 && idx < cells.length - 1) {
-          const next = cells[idx + 1];
-          next.focus();
-          next.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          cells[idx + 1].focus();
         } else {
           inp.blur();
         }
@@ -211,6 +213,7 @@
         const totalId = `R${r}_C${c}`;
         const inp = makeInput(totalId, '');
         inp.id = totalId;
+        inp.tabIndex = -1;
         td.appendChild(inp);
       } else {
         const wrap = document.createElement('div');
@@ -219,6 +222,7 @@
         const main = makeInput(`R${r}_C${c}_main`, 'main-box main-track');
         const score = makeInput(`R${r}_C${c}_score`, 'score-box', () => updateRowTotal(r));
         score.setAttribute('inputmode', 'numeric');
+        score.tabIndex = -1;
 
         wrap.appendChild(main);
         wrap.appendChild(score);
