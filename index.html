@@ -33,6 +33,10 @@
     font-size: 20px;
     font-weight: 700;
   }
+  #letters-left {
+    font-size: 12px;
+    color: #94a3b8;
+  }
   button {
     padding: 8px 14px;
     cursor: pointer;
@@ -135,6 +139,7 @@
 <div class="bar">
   <button type="button" onclick="clearGrid()">Clear All</button>
   <div class="letter-box">
+    <span id="letters-left">26 left</span>
     <span id="random-letter">—</span>
     <button type="button" onclick="pickLetter()">Random Letter</button>
   </div>
@@ -160,13 +165,40 @@
   ];
   const ROWS = 27;
   const KEY = 'categories_grid_v1';
+  const USED_KEY = 'categories_used_letters_v1';
+  const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  let usedLetters = JSON.parse(localStorage.getItem(USED_KEY) || '[]');
   const table = document.getElementById('grid');
 
+  function updateLetterUI(currentLetter) {
+    const remaining = ALPHABET.length - usedLetters.length;
+    document.getElementById('letters-left').textContent = `${remaining} left`;
+    if (currentLetter) {
+      document.getElementById('random-letter').textContent = currentLetter;
+    } else if (usedLetters.length > 0) {
+      document.getElementById('random-letter').textContent = usedLetters[usedLetters.length - 1];
+    }
+  }
+
   function pickLetter() {
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const letter = alphabet[Math.floor(Math.random() * alphabet.length)];
-    document.getElementById('random-letter').textContent = letter;
+    // Also exclude any letters manually typed into column 1 just in case
+    const typedInCol1 = new Set();
+    for (let r = 0; r < ROWS; r++) {
+      const val = (saved[`R${r}_C0`] || '').trim().toUpperCase();
+      if (val.length === 1 && ALPHABET.includes(val)) typedInCol1.add(val);
+    }
+
+    const available = ALPHABET.filter(l => !usedLetters.includes(l) && !typedInCol1.has(l));
+    if (available.length === 0) {
+      alert('All 26 letters have been used! Tap Clear All to start a new game.');
+      return;
+    }
+
+    const letter = available[Math.floor(Math.random() * available.length)];
+    usedLetters.push(letter);
+    localStorage.setItem(USED_KEY, JSON.stringify(usedLetters));
+    updateLetterUI(letter);
   }
 
   function makeInput(id, className, onUpdate) {
@@ -268,9 +300,12 @@
     updateRowTotal(r);
   }
 
+  updateLetterUI();
+
   function clearGrid() {
-    if (confirm('Clear all entries and scores?')) {
+    if (confirm('Clear all entries, scores, and used letters?')) {
       localStorage.removeItem(KEY);
+      localStorage.removeItem(USED_KEY);
       location.reload();
     }
   }
