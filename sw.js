@@ -1,4 +1,4 @@
-const CACHE = 'categories-grid-v1';
+const CACHE = 'categories-grid-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
