@@ -6,7 +6,6 @@
 <title>Categories Game Grid</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
-
 <style>
   body { font-family: system-ui, sans-serif; margin: 12px; background: #0f172a; color: #f1f5f9; }
   .bar { margin-bottom: 10px; display: flex; gap: 8px; }
@@ -55,6 +54,7 @@
     text-align: center;
     padding: 10px 4px;
     font-weight: 600;
+    color: #38bdf8;
   }
   th {
     background: #020617;
@@ -67,7 +67,7 @@
     z-index: 2;
     text-transform: capitalize;
   }
-  th:first-child, th:last-child { text-align: center; padding: 10px 4px; }
+  th:first-child, th:last-child { text-align: center; padding: 10px 4px; color: #f8fafc; }
 
   /* Split category cell layout */
   .split-cell {
@@ -128,16 +128,35 @@
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   const table = document.getElementById('grid');
 
-  function makeEditable(el, id) {
+  function makeEditable(el, id, onUpdate) {
     el.contentEditable = true;
     el.textContent = saved[id] || '';
     el.oninput = () => {
       saved[id] = el.textContent;
       localStorage.setItem(KEY, JSON.stringify(saved));
+      if (onUpdate) onUpdate();
     };
   }
 
-  // Title Row (Editable, pre-filled with your headers)
+  function updateRowTotal(r) {
+    let sum = 0;
+    let hasNumber = false;
+    for (let c = 1; c < TITLES.length - 1; c++) {
+      const val = parseFloat((saved[`R${r}_C${c}_score`] || '').trim());
+      if (!isNaN(val)) {
+        sum += val;
+        hasNumber = true;
+      }
+    }
+    const totalId = `R${r}_C${TITLES.length - 1}`;
+    const totalCell = document.getElementById(totalId);
+    const totalText = hasNumber ? String(sum) : '';
+    if (totalCell) totalCell.textContent = totalText;
+    saved[totalId] = totalText;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  }
+
+  // Title Row
   const thead = document.createElement('tr');
   TITLES.forEach((title, c) => {
     const id = `H_${c}`;
@@ -157,11 +176,13 @@
     const tr = document.createElement('tr');
     TITLES.forEach((_, c) => {
       const td = document.createElement('td');
-      if (c === 0 || c === TITLES.length - 1) {
-        // Single narrow cell for Letter (first) and Total (last)
+      if (c === 0) {
         makeEditable(td, `R${r}_C${c}`);
+      } else if (c === TITLES.length - 1) {
+        const totalId = `R${r}_C${c}`;
+        td.id = totalId;
+        makeEditable(td, totalId);
       } else {
-        // Split cell: main text box + narrow right score box
         const wrap = document.createElement('div');
         wrap.className = 'split-cell';
 
@@ -171,7 +192,8 @@
 
         const score = document.createElement('div');
         score.className = 'score-box';
-        makeEditable(score, `R${r}_C${c}_score`);
+        score.setAttribute('inputmode', 'numeric');
+        makeEditable(score, `R${r}_C${c}_score`, () => updateRowTotal(r));
 
         wrap.appendChild(main);
         wrap.appendChild(score);
@@ -180,6 +202,7 @@
       tr.appendChild(td);
     });
     table.appendChild(tr);
+    updateRowTotal(r);
   }
 
   function clearGrid() {
@@ -190,9 +213,8 @@
   }
 
   if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
-}
-
+    navigator.serviceWorker.register('./sw.js');
+  }
 </script>
 </body>
 </html>
